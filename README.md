@@ -28,6 +28,7 @@ The verdicts follow FIPS 203 (ML-KEM), FIPS 204/205 (ML-DSA, SLH-DSA), SP 800-52
 
 - Domain list you can edit in the app, collapsed by default.
 - Recheck all domains (⌘R) or one row at a time; six domains are checked in parallel.
+- An ⓘ button on each row opens an explanation of that domain's result. It looks up who serves the domain, the certificate issuer and expiry, and exactly which legacy protocols and ciphers are accepted. It lists findings and gives fixes for the detected server (Cloudflare, nginx, Apache, AWS load balancer or generic), and the report can be copied.
 - Checks every domain when the app opens and daily at 08:00. If the Mac is asleep at 08:00, the check runs when it wakes.
 - Menu bar item with a summary (`PQ 3✓ 2!`). It keeps the app running after the window is closed, so the daily check still happens.
 - Notifications when a domain's verdict changes.
@@ -39,7 +40,12 @@ Data is stored in `~/Library/Application Support/PQ TLS Watch/`: `state.json` ho
 
 Download the `.dmg` from [Releases](../../releases), open it and drag **PQ TLS Watch** to **Applications**.
 
-Release builds are ad-hoc signed, not notarized. The first time, right-click the app and choose **Open**, or go to **System Settings → Privacy & Security** and click **Open Anyway**.
+Release builds are ad-hoc signed, not notarized, so on first launch macOS shows *"PQ TLS Watch" Not Opened*. Click **Done** (not Move to Trash), then either:
+
+- open **System Settings → Privacy & Security**, click **Open Anyway** next to the message about PQ TLS Watch, and confirm with your password; or
+- run `xattr -dr com.apple.quarantine "/Applications/PQ TLS Watch.app"` in Terminal.
+
+After that the app opens normally.
 
 The minimum macOS version is the one the bundled OpenSSL was built for: it's whatever macOS the build machine runs. The app runs on Apple silicon only.
 

@@ -73,6 +73,46 @@ enum Checker {
         }
     }
 
+    /// Extra facts for the Info sheet, as key=value lines: ips, server, cloudflare, hsts, issuer, notAfter,
+    /// weak12 (accepted non-forward-secret or CBC TLS 1.2 ciphers), legacy_tls1 / legacy_tls1_1 (negotiated cipher).
+    private static let detailsScript = #"""
+    h=$1
+    echo "ips=$(dig +short "$h" A | grep -E '^[0-9.]+$' | paste -sd, -)"
+    hdr=$(curl -sI --max-time 8 "https://$h/" 2>/dev/null | tr -d '\r')
+    echo "server=$(printf '%s\n' "$hdr" | grep -i '^server:' | head -1 | cut -d' ' -f2-)"
+    printf '%s\n' "$hdr" | grep -qi '^cf-ray:' && echo "cloudflare=1"
+    printf '%s\n' "$hdr" | grep -i '^strict-transport-security:' | head -1 | sed 's/^[^:]*: */hsts=/'
+    [ "$2" = full ] || exit 0
+    probe() { $TO "$OPENSSL" s_client -connect "$h:443" -servername "$h" "$@" </dev/null 2>&1; }
+    probe | "$OPENSSL" x509 -noout -issuer -enddate 2>/dev/null
+    weak=""
+    for c in AES128-GCM-SHA256 AES256-GCM-SHA384 AES128-SHA256 AES256-SHA256 AES128-SHA AES256-SHA DES-CBC3-SHA \
+             ECDHE-RSA-AES128-SHA ECDHE-RSA-AES256-SHA ECDHE-ECDSA-AES128-SHA ECDHE-ECDSA-AES256-SHA \
+             ECDHE-RSA-AES128-SHA256 ECDHE-RSA-AES256-SHA384 ECDHE-ECDSA-AES128-SHA256 ECDHE-ECDSA-AES256-SHA384; do
+      probe -tls1_2 -cipher "$c@SECLEVEL=0" | grep -q "Cipher is $c\$" && weak="$weak,$c"
+    done
+    echo "weak12=${weak#,}"
+    for v in tls1_1 tls1; do
+      c=$(probe -$v -cipher 'DEFAULT@SECLEVEL=0' | grep -oE 'Cipher is [A-Z0-9-]+' | awk '{print $3}')
+      [ -n "$c" ] && echo "legacy_$v=$c"
+    done
+    """#
+
+    static func details(_ host: String, full: Bool) async -> [String: String] {
+        guard isHostname(host) else { return [:] }
+        return await withCheckedContinuation { cont in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let out = run("/bin/bash", ["-c", detailsScript, "details", host, full ? "full" : "basic"], deadline: 180) ?? ""
+                var d: [String: String] = [:]
+                for line in out.split(separator: "\n") {
+                    guard let eq = line.firstIndex(of: "=") else { continue }
+                    d[String(line[..<eq])] = String(line[line.index(after: eq)...]).trimmingCharacters(in: .whitespaces)
+                }
+                cont.resume(returning: d)
+            }
+        }
+    }
+
     /// Runs a program synchronously and returns its stdout, killing it after `deadline` seconds.
     private static func run(_ path: String, _ args: [String], deadline: TimeInterval) -> String? {
         let p = Process()

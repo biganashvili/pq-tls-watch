@@ -17,6 +17,8 @@ final class Store: ObservableObject {
     @Published var opensslVersion: String?
     @Published var launchAtLogin = SMAppService.mainApp.status == .enabled
     @Published var message: String?
+    /// The domain whose Info sheet is open.
+    @Published var infoHost: String?
 
     var running: Bool { !busy.isEmpty }
 

@@ -79,7 +79,10 @@ struct ContentView: View {
             }
             .padding(20)
         }
-        .frame(minWidth: 1220, minHeight: 600)
+        .frame(minWidth: 1240, minHeight: 600)
+        .sheet(isPresented: Binding(get: { store.infoHost != nil }, set: { if !$0 { store.infoHost = nil } })) {
+            if let host = store.infoHost { InfoSheet(host: host).environmentObject(store) }
+        }
         .onAppear { editor.text = store.domains.joined(separator: "\n") }
     }
 
@@ -233,10 +236,14 @@ struct ContentView: View {
             Text(r.map { $0.checkedAt.formatted(.relative(presentation: .numeric)) } ?? "—")
                 .font(.caption).foregroundStyle(.secondary).frame(width: 70, alignment: .leading)
                 .help(r.map { $0.checkedAt.formatted() } ?? "")
-            Button { Task { await store.runChecks([host]) } } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless)
-                .disabled(busy)
-                .help("Recheck \(host)")
+            HStack(spacing: 10) {
+                Button { Task { await store.runChecks([host]) } } label: { Image(systemName: "arrow.clockwise") }
+                    .disabled(busy)
+                    .help("Recheck \(host)")
+                Button { store.infoHost = host } label: { Image(systemName: "info.circle") }
+                    .help("Explain the result for \(host)")
+            }
+            .buttonStyle(.borderless)
         }
         .opacity(busy ? 0.6 : 1)
     }
