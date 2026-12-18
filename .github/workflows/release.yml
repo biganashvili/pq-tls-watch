@@ -1,0 +1,35 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenSSL 3.5+
+        run: brew install openssl@3
+
+      - name: Build app and disk image
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || VERSION="0.0.0-dev"
+          VERSION="$VERSION" OPENSSL_PREFIX="$(brew --prefix openssl@3)" HOMEBREW_PREFIX="$(brew --prefix)" ./build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PQ-TLS-Watch-dmg
+          path: build/*.dmg
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/*.dmg --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,14 @@
+# Build output
+/.build/
+/build/
+*.dmg
+.swiftpm/
+
+# macOS
+.DS_Store
+
+# Local-only files
+domains.local.txt
+reports/
+.claude/
+.github/modernize/

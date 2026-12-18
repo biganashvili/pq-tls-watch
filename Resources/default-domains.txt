@@ -1,0 +1,6 @@
+# Example domains shown on first launch. Edit the list in the app; it is saved on your Mac.
+cloudflare.com
+pq.cloudflareresearch.com
+www.google.com
+github.com
+example.com
